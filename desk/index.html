@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f3f4f6">
 <title>My Trading Desk | 개인 트레이딩 데스크 (샘플)</title>
+<meta name="claude:search" content="모바일 화면용 개인 트레이딩 데스크 대시보드. 경제 캘린더, 롱숏·청산 지도, BTC 시나리오 추적(체결·무효화 자동 판정), 데일리 바이어스 점수, 매매일지와 수익 곡선 화면이 있고 다크 모드를 지원한다. 모든 수치는 가상 샘플 데이터이며 투자 권유가 아니다. 앱 런처 홈 화면 형태의 트레이딩 워크스페이스.">
 <style>
 :root{--bg:#f3f4f6;--card:#fff;--ink:#111827;--sub:#6b7280;--line:#eceef2;--acc:#b02a5b;--acc-soft:#f9e4ec;--chip:#f3f4f6;--up:#e0434f;--up-soft:#fdeceb;--dn:#3b82f6;--dn-soft:#e8f0fe;--green:#22a45d;--green-soft:#e6f6ec;--amber:#e8a02f;--amber-soft:#fdf3df;--shadow:0 1px 2px rgba(17,24,39,.04)}
 [data-theme=dark]{--bg:#0e1014;--card:#1a1d24;--ink:#f3f4f6;--sub:#9aa1ad;--line:#2a2e37;--acc:#e0568a;--acc-soft:#3a2230;--chip:#252932;--up:#f0626d;--up-soft:#3a2226;--dn:#6aa0ff;--dn-soft:#202b44;--green:#3ec97d;--green-soft:#1d3327;--amber:#f0b04a;--amber-soft:#3a2f1a;--shadow:none}
@@ -387,8 +388,9 @@ function xCard(i,full){const sc=ST.scn,tr=trackScenario(sc,CANDLES,ST.n),sd=SIDE
    b=head(3)+`<text x="44" y="160" font-size="28" font-weight="800" fill="#111827" ${F}>시나리오 체크</text><text x="44" y="186" font-size="14" fill="#6b7280" ${F}>만들고 끝이 아니라, 체결·무효화까지 끝까지 추적합니다</text>`+rows.map((r,k)=>`<rect x="44" y="${222+k*74}" width="${W-88}" height="62" rx="12" fill="#f3f4f6"/><text x="64" y="${259+k*74}" font-size="15" fill="#6b7280" ${F}>${r[0]}</text><text x="${W-64}" y="${261+k*74}" text-anchor="end" font-size="22" font-weight="700" fill="#111827" ${F}>${esc(r[1])}</text>`).join("")+`<text x="44" y="${H-86}" font-size="13" fill="#6b7280" ${F}>① 진입 구간 터치 → 체결  ② 체결 전 무효화 선 이탈 → 무효화</text><text x="44" y="${H-64}" font-size="13" fill="#6b7280" ${F}>③ 체결 후 목표 도달 → 익절 / 종가가 무효화 선 이탈 → 손절</text>`+foot(3)}
   return`<svg viewBox="0 0 ${W} ${H}" ${full?`width="${W}" height="${H}"`:""} xmlns="http://www.w3.org/2000/svg">${b}</svg>`}
 function svgToPng(svg,w,h,scale=2){return new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));img.onload=()=>{const c=document.createElement("canvas");c.width=w*scale;c.height=h*scale;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>b?res(b):rej(new Error("png")),"image/png")};img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("img"))};img.src=url})}
-function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
-async function saveCards(list){try{for(const i of list){download(await svgToPng(xCard(i,true),600,750),`BTC_1H_카드${i+1}.png`);await new Promise(r=>setTimeout(r,350))}toast(list.length+"장 저장했어요")}catch(e){toast("저장에 실패했어요. 다시 시도해 주세요")}}
+let DL=null;try{if(window.claude&&claude.use)claude.use("downloads").then(d=>{DL=d}).catch(()=>{})}catch{}
+async function download(blob,name){if(DL){await DL.save({filename:name,data:blob});return}const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+async function saveCards(list){try{for(const i of list){await download(await svgToPng(xCard(i,true),600,750),`BTC_1H_카드${i+1}.png`);if(!DL)await new Promise(r=>setTimeout(r,350))}toast(list.length+"장 저장했어요")}catch(e){toast(e&&e.code==="declined"?"저장을 취소했어요":"저장에 실패했어요. 다시 시도해 주세요")}}
 /* ===== 데일리 바이어스 ===== */
 const BOPT={rate:["금리",[["인하기 · 추가 인하 반영",1],["동결 · 관망",0],["인상기 · 추가 인상 반영",-.8]]],econ:["경기 국면",[["확장",.6],["둔화",-.3],["침체",-.8]]],liq:["유동성",[["유동성 확대",.8],["유동성 혼조",0],["유동성 축소",-.8]]],wm:["월봉 · 주봉 구조",[["월·주봉 상승",.9],["월·주봉 횡보",0],["월·주봉 하락",-.9]]],day:["일봉 구조",[["일봉 상승 우위",.8],["일봉 횡보",0],["일봉 하락 우위",-.7]]]};
 const optIdx=(k)=>{const o=BOPT[k][1];let b=0;o.forEach((x,i)=>{if(Math.abs(x[1]-ST.bias[k])<Math.abs(o[b][1]-ST.bias[k]))b=i});return b};
@@ -480,26 +482,28 @@ function viewLiq(){const sym=ST.lsym,tf=ST.ltf,d=genLiq(sym,tf),sp=100-d.lp,dec=
 function viewSoon(id){const it=ITEM[id]||{label:"?",ic:"cal",d:""};return headSub(it.label)+`<div class="card soon-card"><div class="ic">${svgI(it.ic)}</div><h2>${it.label}</h2><p>${it.d||""}<br><br>이 화면은 아직 만들지 않았어요.<br>구조(자리)만 잡아 둔 상태입니다.</p><button class="btn" data-act="home">홈으로</button></div>`}
 /* ===== 전체 메뉴 시트 ===== */
 function openMenu(){$("#sheet").innerHTML=`<h3>전체 메뉴</h3>`+SECTIONS.map(s=>`<div class="mgroup">${s.title}</div>`+orderedItems(s).map(i=>`<button class="mrow" data-act="open" data-id="${i.id}"><span class="ic">${svgI(i.ic)}</span>${i.label}${i.route?"":"<em>준비중</em>"}</button>`).join("")).join("");$("#sheetBg").classList.add("open")}
+function openRename(){$("#sheet").innerHTML=`<h3>데스크 이름 바꾸기</h3><div class="card" style="margin:0"><input class="search" id="rn" maxlength="20" value="${esc(ST.name)}" style="background:var(--chip);margin-bottom:12px"><button class="btn" data-act="rename">저장</button></div>`;$("#sheetBg").classList.add("open");setTimeout(()=>{const r=$("#rn");r&&r.focus()},50)}
 function closeMenu(){$("#sheetBg").classList.remove("open")}
 /* ===== 라우터 ===== */
-function route(){const h=location.hash.replace(/^#\/?/,"")||"home",[r,a]=h.split("/");return{r,a}}
+function route(){const h=location.hash.replace(/^#\/?/,"")||"home",i=h.indexOf("-");return i>0?{r:h.slice(0,i),a:h.slice(i+1)}:{r:h}}
 function render(){const{r,a}=route(),y=scrollY;let h;
   if(r==="calendar")h=viewCalendar();else if(r==="analysis")h=viewAnalysis();else if(r==="bias")h=viewBias();else if(r==="journal")h=viewJournal();else if(r==="liq")h=viewLiq();else if(r==="soon")h=viewSoon(a);else h=viewHome();
   $("#app").innerHTML=h;document.documentElement.dataset.theme=ST.theme;document.querySelector('meta[name=theme-color]').content=ST.theme==="dark"?"#0e1014":"#f3f4f6";
   const q=$("#q");if(q){q.oninput=e=>{ST.q=e.target.value;const p=e.target.selectionStart;render();const n=$("#q");n.focus();n.setSelectionRange(p,p)}}
-  const nm=$("#nm");if(nm)nm.onclick=()=>{const v=prompt("데스크 이름",ST.name);if(v&&v.trim()){ST.name=v.trim().slice(0,20);LS.set("name",ST.name);render()}};
+  const nm=$("#nm");if(nm)nm.onclick=openRename;
   scrollTo(0,y)}
-function go(h){if(location.hash==="#/"+h)render();else{location.hash="#/"+h;scrollTo(0,0)}}
+function go(h){if(location.hash==="#"+h)render();else{location.hash="#"+h;scrollTo(0,0)}}
 addEventListener("hashchange",()=>{render();scrollTo(0,0)});
 $("#sheetBg").addEventListener("click",e=>{if(e.target.id==="sheetBg")closeMenu()});
 addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu()});
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,d=b.dataset;
-  if(a==="theme"){ST.theme=ST.theme==="dark"?"light":"dark";LS.set("theme",ST.theme);render()}
+  if(a==="rename"){const v=($("#rn")||{}).value;if(v&&v.trim()){ST.name=v.trim().slice(0,20);LS.set("name",ST.name)}closeMenu();render()}
+  else if(a==="theme"){ST.theme=ST.theme==="dark"?"light":"dark";LS.set("theme",ST.theme);render()}
   else if(a==="edit"){ST.edit=!ST.edit;render()}
   else if(a==="mv")moveItem(d.s,d.id,+d.d);
   else if(a==="home"){closeMenu();go("home")}
   else if(a==="menu")openMenu();
-  else if(a==="open"){if(ST.edit&&route().r==="home")return;closeMenu();const it=ITEM[d.id];go(it.route||"soon/"+d.id)}
+  else if(a==="open"){if(ST.edit&&route().r==="home")return;closeMenu();const it=ITEM[d.id];go(it.route||"soon-"+d.id)}
   else if(a==="cat"){ST.catf=d.k;render()}
   else if(a==="day"){if(+d.d){ST.selDay=+d.d;ST.showAll=false;render()}}
   else if(a==="all"){ST.showAll=!ST.showAll;render()}
@@ -511,7 +515,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-act]
   else if(a==="saveOne")saveCards([+d.i]);
   else if(a==="bias"){const o=BOPT[d.k][1],i=(optIdx(d.k)+1)%o.length;ST.bias[d.k]=o[i][1];LS.set("bias",ST.bias);render()}
   else if(a==="breset"){ST.bias={rate:-.8,econ:.6,liq:0,wm:-.9,day:-.7};LS.set("bias",ST.bias);render()}
-  else if(a==="bcopy"){try{const blob=await svgToPng(biasCardSVG(),600,520);if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);toast("이미지를 복사했어요")}else{download(blob,"데일리_바이어스.png");toast("복사가 안 되는 환경이라 이미지로 저장했어요")}}catch(err){try{download(await svgToPng(biasCardSVG(),600,520),"데일리_바이어스.png");toast("복사 권한이 없어 이미지로 저장했어요")}catch{toast("이미지 만들기에 실패했어요")}}}
+  else if(a==="bcopy"){try{const blob=await svgToPng(biasCardSVG(),600,520);if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);toast("이미지를 복사했어요")}else{await download(blob,"데일리_바이어스.png");toast("복사가 안 되는 환경이라 이미지로 저장했어요")}}catch(err){try{await download(await svgToPng(biasCardSVG(),600,520),"데일리_바이어스.png");toast("복사 권한이 없어 이미지로 저장했어요")}catch(e2){toast(e2&&e2.code==="declined"?"저장을 취소했어요":"이미지 만들기에 실패했어요")}}}
   else if(a==="lsym"){ST.lsym=d.k;render()}else if(a==="ltf"){ST.ltf=+d.k;render()}
   else if(a==="tab"){ST.tab=d.k;render()}
   else if(a==="jday"){ST.jday=+d.d&&ST.jday!==+d.d?+d.d:null;render()}});

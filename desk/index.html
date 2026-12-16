@@ -154,6 +154,13 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-
 .tr{display:grid;grid-template-columns:50px 1fr auto;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
 .tr:last-child{border-bottom:0}
 .tr small{display:block;color:var(--sub);font-size:12px}
+.lbar{display:flex;height:16px;border-radius:99px;overflow:hidden;margin:12px 0 6px}.lbar i{display:block;height:100%}
+.lbig{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.lbig b{font-size:34px;letter-spacing:-.03em}.lbig span{font-size:15px;color:var(--sub)}
+.exr{display:grid;grid-template-columns:86px 1fr 74px;gap:10px;align-items:center;padding:9px 0;font-size:15px}.exr .lbar{height:10px;margin:0}.exr b{font-size:14px;text-align:right;white-space:nowrap}
+.lq2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 8px}.lq2 div{border-radius:18px;padding:14px 16px}.lq2 small{display:block;font-size:13px;color:var(--sub)}.lq2 b{font-size:24px;letter-spacing:-.02em}
+.lq2 .l{background:var(--up-soft)}.lq2 .l b{color:var(--up)}.lq2 .s{background:var(--dn-soft)}.lq2 .s b{color:var(--dn)}
+.big-row{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}.big-row:last-child{border-bottom:0}.big-row small{display:block;color:var(--sub);font-size:12px}
+.hint{background:var(--amber-soft);color:var(--ink);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.6;margin-top:12px}
 /* 시트 / 토스트 */
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50;display:none}
 .sheet-bg.open{display:block}
@@ -249,7 +256,7 @@ const HIST=[ // 지난 시나리오 기록 (샘플)
 {d:"12.11",side:"long",t:"일봉 저점 지지 롱",r:"target",p:2.4},{d:"12.10",side:"short",t:"CPI 직후 되돌림 숏",r:"stopped",p:-0.9},{d:"12.09",side:"long",t:"강세 FVG 눌림 롱",r:"target",p:1.6}];
 const SECTIONS=[
 {id:"mkt",title:"시장 데이터",items:[
- {id:"cal",label:"일정·심리",ic:"cal",route:"calendar"},{id:"liq",label:"롱숏·청산",ic:"list",d:"거래소별 롱/숏 비율과 청산 물량 지도"},{id:"cmp",label:"자산 비교",ic:"bar",d:"BTC·금·나스닥 등 자산별 수익률 비교"},{id:"etf",label:"현물 ETF",ic:"etf",d:"현물 ETF 일별 자금 유입·유출"},
+ {id:"cal",label:"일정·심리",ic:"cal",route:"calendar"},{id:"liq",label:"롱숏·청산",ic:"list",route:"liq"},{id:"cmp",label:"자산 비교",ic:"bar",d:"BTC·금·나스닥 등 자산별 수익률 비교"},{id:"etf",label:"현물 ETF",ic:"etf",d:"현물 ETF 일별 자금 유입·유출"},
  {id:"fund",label:"유동성·자금",ic:"drop",d:"스테이블코인 시총, 연준 대차대조표 등 유동성"},{id:"hl",label:"하이퍼리퀴드",ic:"hl",d:"거래소 상위 지갑 포지션과 거래량"},{id:"opt",label:"옵션 데이터",ic:"opt",d:"옵션 만기 일정과 맥스페인 가격"},{id:"mac",label:"매크로",ic:"macro",d:"금리·달러·국채 수익률 요약"}]},
 {id:"dec",title:"매매 판단",items:[
  {id:"jr",label:"매매전략·일지",ic:"strat",route:"journal"},{id:"chart",label:"차트 분석",ic:"candle",d:"타임프레임별 구조 분석과 이미지 생성"},{id:"sym",label:"종목 분석",ic:"stock",route:"analysis"},{id:"bias",label:"데일리 바이어스",ic:"compass",route:"bias"}]},
@@ -285,7 +292,7 @@ const $=s=>document.querySelector(s),LS={get:(k,d)=>{try{return JSON.parse(local
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const sgn=(n,d=0)=>(n>0?"+":n<0?"−":"")+"$"+fmtN(Math.abs(n),d);
 /* ===== 상태 ===== */
-const ST={theme:LS.get("theme",matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"),edit:false,q:"",catf:"all",selDay:16,showAll:false,
+const ST={theme:LS.get("theme",matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"),edit:false,q:"",catf:"all",selDay:16,lsym:"BTC",ltf:24,showAll:false,
   n:N0,scn:null,hist:HIST.slice(),tab:"sum",jday:null,bias:LS.get("bias",{rate:-.8,econ:.6,liq:0,wm:-.9,day:-.7}),name:LS.get("name","My Desk")};
 ST.scn=analyze(CANDLES,N0);
 document.documentElement.dataset.theme=ST.theme;
@@ -430,6 +437,45 @@ function viewJournal(){const st=statsOf(TRADES),eq=equitySVG(),byDay={};TRADES.f
   <div class="jc">${"일월화수목금토".split("").map((x,i)=>`<div class="jd ${i===0?"s":i===6?"t":""}">${x}</div>`).join("")}${cells}</div></div>
   <div class="card"><h2>${ST.jday?`12월 ${ST.jday}일 거래 <span class="n">${shown.length}건</span>`:"최근 거래"}</h2>${shown.map(t=>`<div class="tr"><span class="muted">${t[0]}일<small>${t[1]}</small></span><span>${t[2]}<small>${t[3]}</small></span><b class="${t[4]>=0?"up":"dn"}">${t[4]>=0?"+":"−"}$${Math.abs(t[4]).toFixed(1)}</b></div>`).join("")||`<div class="empty">거래가 없어요</div>`}${ST.jday?`<button class="btn sm ghost" data-act="jday" data-d="0" style="margin-top:12px">전체 보기</button>`:""}</div>
   <p class="note">※ 거래 내역은 전부 시연용 가상 데이터입니다. 실제 사용 시 거래소 체결 내역(CSV/API)을 같은 형식 [일, 시각, 종목, 거래소, 손익]으로 넣으면 됩니다. 수익은 빨강, 손실은 파랑(한국식 색상).</p>`}
+/* ===== 롱숏·청산 (샘플) ===== */
+const LSYM={BTC:{p:()=>CANDLES[ST.n-1].c,k:1,seed:11,d:0},ETH:{p:()=>2381.4,k:.35,seed:22,d:1},SOL:{p:()=>98.2,k:.12,seed:33,d:2}};
+const fmtM=n=>n>=1e6?"$"+(n/1e6).toFixed(1)+"M":"$"+Math.round(n/1e3)+"K";
+function genLiq(sym,tf){const c=LSYM[sym],R=rng(c.seed*100+tf),price=c.p(),hours=[];
+  for(let i=0;i<24;i++)hours.push({l:Math.round((.4+R()*1.6)*(R()<.15?3.5:1)*(i>14?1.3:1)*c.k*1e6),s:Math.round((.4+R()*1.6)*(R()<.12?3:1)*c.k*1e6)});
+  const sl=hours.slice(24-tf),L=sl.reduce((a,h)=>a+h.l,0),S=sl.reduce((a,h)=>a+h.s,0);
+  const ex=["Binance","Bybit","Hyperliquid","OKX"].map(n=>({n,l:+(44+R()*17+(tf===1?2:0)).toFixed(1)}));
+  const lp=+(ex.reduce((a,e)=>a+e.l,0)/ex.length).toFixed(1);
+  const cA=6+Math.floor(R()*5),cB=8+Math.floor(R()*6),map=[];
+  for(let k=-20;k<=20;k++){if(!k)continue;const g=k>0?Math.exp(-((k-cA)**2)/5)*3.2:Math.exp(-((k+cB)**2)/6)*2.6;map.push({k,pct:k*.25,price:price*(1+k*.0025),v:Math.round((.15+R()*.55+g)*c.k*9e6)})}
+  const top=map.slice().sort((a,b)=>b.v-a.v)[0];
+  const big=Array.from({length:6},(_,i)=>{const long=R()<.55;return{m:Math.floor(R()*i*40+i*7)+1,sym,long,amt:Math.round((.12+R()*1.3)*c.k*1e6),px:price*(1+(long?-1:1)*R()*.012)}}).sort((a,b)=>a.m-b.m).map(b=>({...b,t:b.m<60?b.m+"분 전":Math.floor(b.m/60)+"시간 전"}));
+  return{price,hours,L,S,ex,lp,map,top,big}}
+function liqMapSVG(d,sym){const W=520,rh=9,pad=18,n=d.map.length,H=n*rh+pad*2,mx=Math.max(...d.map.map(m=>m.v)),dec=sym==="BTC"?0:1;let s="";
+  const rows=d.map.slice().sort((a,b)=>b.k-a.k);let y=pad,cy=0;
+  rows.forEach((m,i)=>{if(i&&rows[i-1].k>0&&m.k<0){cy=y+3;y+=6}const w=m.v/mx*(W-250),up=m.k>0,hot=m===d.top;
+    s+=`<rect x="64" y="${y}" width="${w}" height="${rh-2}" rx="2" fill="${up?"var(--dn)":"var(--up)"}" opacity="${hot?1:.62}"/>`;
+    if(m.k%4===0||hot)s+=`<text x="58" y="${y+rh-2}" text-anchor="end" font-size="10" fill="var(--sub)">${fmtN(m.price,dec)}</text>`;
+    if(hot)s+=`<text x="${64+w+6}" y="${y+rh-2}" font-size="11" font-weight="800" fill="${up?"var(--dn)":"var(--up)"}">${fmtM(m.v)} · ${m.pct>0?"+":""}${m.pct.toFixed(2)}%</text>`;y+=rh});
+  s+=`<line x1="0" x2="${W}" y1="${cy}" y2="${cy}" stroke="var(--ink)" stroke-dasharray="4 3"/><text x="${W-4}" y="${cy-4}" text-anchor="end" font-size="11" font-weight="700" fill="var(--ink)">현재가 ${fmtN(d.price,dec)}</text>`;
+  return`<svg viewBox="0 0 ${W} ${y+pad}">${s}</svg>`}
+function liqHoursSVG(d,tf){const W=520,H=150,mid=75,hs=d.hours,mx=Math.max(...hs.map(h=>Math.max(h.l,h.s))),bw=W/24;let s=`<line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="var(--line)"/>`;
+  hs.forEach((h,i)=>{const on=i>=24-tf,a=on?1:.28,x=i*bw+2,lh=h.l/mx*(mid-8),sh=h.s/mx*(mid-8);s+=`<rect x="${x}" y="${mid-lh}" width="${bw-4}" height="${lh}" rx="2" fill="var(--up)" opacity="${a}"/><rect x="${x}" y="${mid}" width="${bw-4}" height="${sh}" rx="2" fill="var(--dn)" opacity="${a}"/>`});
+  s+=`<text x="0" y="${H-2}" font-size="11" fill="var(--sub)">24시간 전</text><text x="${W}" y="${H-2}" text-anchor="end" font-size="11" fill="var(--sub)">지금</text>`;return`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`}
+function viewLiq(){const sym=ST.lsym,tf=ST.ltf,d=genLiq(sym,tf),sp=100-d.lp,dec=sym==="BTC"?0:1;
+  const tag=d.lp>=58?`<span class="pill up">롱 쏠림 · 롱 청산 주의</span>`:d.lp<=42?`<span class="pill dn">숏 쏠림 · 숏 청산 주의</span>`:`<span class="pill">균형</span>`;
+  const above=d.top.k>0,dir=above?"위":"아래",who=above?"숏":"롱";
+  return headSub("롱숏 · 청산")+`<div class="chips">${Object.keys(LSYM).map(k=>`<button class="chip ${sym===k?"on":""}" data-act="lsym" data-k="${k}">${k}</button>`).join("")}</div>
+  <div class="card"><div class="seg" style="margin:0 0 14px">${[[1,"1시간"],[4,"4시간"],[24,"24시간"]].map(([v,n])=>`<button class="${tf===v?"on":""}" data-act="ltf" data-k="${v}">${n}</button>`).join("")}</div>
+  <h2>롱 · 숏 비율 ${tag}</h2><div class="lbig"><b class="up">롱 ${d.lp.toFixed(1)}%</b><b class="dn">숏 ${sp.toFixed(1)}%</b></div>
+  <div class="lbar"><i style="width:${d.lp}%;background:var(--up)"></i><i style="width:${sp}%;background:var(--dn)"></i></div>
+  <div class="sep"></div>${d.ex.map(e=>`<div class="exr"><span>${e.n}</span><div class="lbar"><i style="width:${e.l}%;background:var(--up)"></i><i style="width:${100-e.l}%;background:var(--dn)"></i></div><b class="${e.l>=50?"up":"dn"}">${e.l>=50?"롱 "+e.l:"숏 "+(100-e.l).toFixed(1)}%</b></div>`).join("")}
+  <div class="hint">${d.lp>=58?"롱 비율이 높을수록 가격이 밀릴 때 롱 청산이 연쇄로 터질 위험이 커집니다.":d.lp<=42?"숏 비율이 높을수록 가격이 오를 때 숏 청산(숏 스퀴즈)이 나올 위험이 커집니다.":"한쪽으로 크게 쏠리지 않아 청산 연쇄 위험은 상대적으로 낮습니다."}</div></div>
+  <div class="card"><h2>최근 ${tf===24?"24시간":tf+"시간"} 청산 금액</h2><div class="lq2"><div class="l"><small>롱 청산</small><b>${fmtM(d.L)}</b></div><div class="s"><small>숏 청산</small><b>${fmtM(d.S)}</b></div></div>
+  <p class="muted small" style="margin:6px 0 4px">시간별 · 위쪽 빨강 = 롱 청산, 아래쪽 파랑 = 숏 청산 (선택 기간만 진하게)</p><div class="chart">${liqHoursSVG(d,tf)}</div></div>
+  <div class="card"><h2>청산 지도 <span class="n">${sym}</span></h2><p class="muted small" style="margin:-6px 0 8px">현재가 위쪽(파랑)은 숏, 아래쪽(빨강)은 롱이 청산될 것으로 추정되는 가격대입니다.</p><div class="chart">${liqMapSVG(d,sym)}</div>
+  <div class="hint">가장 큰 군집은 현재가 <b>${dir}쪽 ${d.top.pct>0?"+":""}${d.top.pct.toFixed(2)}% (${fmtN(d.top.price,dec)})</b>, 약 ${fmtM(d.top.v)}의 <b>${who} 청산</b>입니다. 가격이 이 구간에 닿으면 변동성이 커질 수 있어 주의 구간으로 봅니다.</div></div>
+  <div class="card"><h2>최근 큰 청산</h2>${d.big.map(b=>`<div class="big-row"><span class="pill ${b.long?"up":"dn"}">${b.long?"롱":"숏"} 청산</span><span>${b.sym}<small>${b.t}</small></span><b>${fmtM(b.amt)}<small style="text-align:right">@ ${fmtN(b.px,dec)}</small></b></div>`).join("")}</div>
+  <p class="note">※ 비율·청산·지도 수치는 시연용 가상 데이터입니다. 실제 사용 시 거래소 공개 API나 데이터 제공 서비스 값으로 바꿔 넣으면 됩니다. 롱=빨강, 숏=파랑(한국식 색상).</p>`}
 /* ===== 준비중 화면 ===== */
 function viewSoon(id){const it=ITEM[id]||{label:"?",ic:"cal",d:""};return headSub(it.label)+`<div class="card soon-card"><div class="ic">${svgI(it.ic)}</div><h2>${it.label}</h2><p>${it.d||""}<br><br>이 화면은 아직 만들지 않았어요.<br>구조(자리)만 잡아 둔 상태입니다.</p><button class="btn" data-act="home">홈으로</button></div>`}
 /* ===== 전체 메뉴 시트 ===== */
@@ -438,7 +484,7 @@ function closeMenu(){$("#sheetBg").classList.remove("open")}
 /* ===== 라우터 ===== */
 function route(){const h=location.hash.replace(/^#\/?/,"")||"home",[r,a]=h.split("/");return{r,a}}
 function render(){const{r,a}=route(),y=scrollY;let h;
-  if(r==="calendar")h=viewCalendar();else if(r==="analysis")h=viewAnalysis();else if(r==="bias")h=viewBias();else if(r==="journal")h=viewJournal();else if(r==="soon")h=viewSoon(a);else h=viewHome();
+  if(r==="calendar")h=viewCalendar();else if(r==="analysis")h=viewAnalysis();else if(r==="bias")h=viewBias();else if(r==="journal")h=viewJournal();else if(r==="liq")h=viewLiq();else if(r==="soon")h=viewSoon(a);else h=viewHome();
   $("#app").innerHTML=h;document.documentElement.dataset.theme=ST.theme;document.querySelector('meta[name=theme-color]').content=ST.theme==="dark"?"#0e1014":"#f3f4f6";
   const q=$("#q");if(q){q.oninput=e=>{ST.q=e.target.value;const p=e.target.selectionStart;render();const n=$("#q");n.focus();n.setSelectionRange(p,p)}}
   const nm=$("#nm");if(nm)nm.onclick=()=>{const v=prompt("데스크 이름",ST.name);if(v&&v.trim()){ST.name=v.trim().slice(0,20);LS.set("name",ST.name);render()}};
@@ -466,6 +512,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-act]
   else if(a==="bias"){const o=BOPT[d.k][1],i=(optIdx(d.k)+1)%o.length;ST.bias[d.k]=o[i][1];LS.set("bias",ST.bias);render()}
   else if(a==="breset"){ST.bias={rate:-.8,econ:.6,liq:0,wm:-.9,day:-.7};LS.set("bias",ST.bias);render()}
   else if(a==="bcopy"){try{const blob=await svgToPng(biasCardSVG(),600,520);if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);toast("이미지를 복사했어요")}else{download(blob,"데일리_바이어스.png");toast("복사가 안 되는 환경이라 이미지로 저장했어요")}}catch(err){try{download(await svgToPng(biasCardSVG(),600,520),"데일리_바이어스.png");toast("복사 권한이 없어 이미지로 저장했어요")}catch{toast("이미지 만들기에 실패했어요")}}}
+  else if(a==="lsym"){ST.lsym=d.k;render()}else if(a==="ltf"){ST.ltf=+d.k;render()}
   else if(a==="tab"){ST.tab=d.k;render()}
   else if(a==="jday"){ST.jday=+d.d&&ST.jday!==+d.d?+d.d:null;render()}});
 render();
